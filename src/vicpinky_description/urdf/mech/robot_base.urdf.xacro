@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    
+    <xacro:arg name="namespace" default=""/>
+    <xacro:property name="prefix" value="$(arg namespace)"/>
+    
+    <xacro:include filename="inertial_macros.xacro"/>
+    
+    <!-- Chassis Properties -->
+    <xacro:property name="chassis_length" value="0.6"/>
+    <xacro:property name="chassis_width" value="0.4"/>
+    <xacro:property name="chassis_height" value="0.14"/>
+    <xacro:property name="chassis_mass" value="50.0"/>
+    <xacro:property name="chassis_x_offset" value="${-chassis_length/2+0.1}"/>
+    
+    <!-- Wheel Properties (for base_footprint offset) -->
+    <xacro:property name="wheel_diameter" value="0.065"/>
+    
+    <!-- Pillar Properties -->
+    <xacro:property name="pillar_mass" value="0.1"/>
+    <xacro:property name="pillar_size" value="0.03"/>
+    <xacro:property name="pillar_height" value="0.5"/>
+    <xacro:property name="pillar_inset" value="0.015"/>
+    
+    <!-- Materials -->
+    <material name="white">
+        <color rgba="1 1 1 1"/>
+    </material>
+    
+    <material name="gray">
+        <color rgba="0.2 0.2 0.2 1"/>
+    </material>
+    
+    <material name="black">
+        <color rgba="0 0 0 1"/>
+    </material>
+    
+    <material name="blue">
+        <color rgba="0 0 1 1"/>
+    </material>
+    
+    <!-- Pillar Macro -->
+    <xacro:macro name="pillar" params="prefix x y">
+        <visual>
+            <origin xyz="${x} ${y} ${chassis_height + pillar_height/2 - 0.02}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${pillar_size} ${pillar_size} ${pillar_height}"/>
+            </geometry>
+            <material name="gray"/>
+        </visual>
+        
+        <collision>
+            <origin xyz="${x} ${y} ${chassis_height + pillar_height/2 - 0.02}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${pillar_size} ${pillar_size} ${pillar_height}"/>
+            </geometry>
+        </collision>
+        
+        <xacro:inertial_box mass="${pillar_mass}" x="${pillar_size}" y="${pillar_size}" z="${pillar_height}">
+            <origin xyz="${x} ${y} ${chassis_height + pillar_height/2 - 0.02}" rpy="0 0 0"/>
+        </xacro:inertial_box>
+    </xacro:macro>
+    
+    <!-- Base Footprint -->
+    <link name="${prefix}base_footprint"/>
+    
+    <!-- Base Link -->
+    <link name="${prefix}base_link">
+        <!-- Main Chassis -->
+        <visual>
+            <origin xyz="${chassis_x_offset} 0 ${chassis_height/2-0.02}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+            </geometry>
+            <material name="gray"/>
+        </visual>
+        
+        <collision>
+            <origin xyz="${chassis_x_offset} 0 ${chassis_height/2-0.02}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+            </geometry>
+        </collision>
+        
+        <xacro:inertial_box mass="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="${chassis_height}">
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+        </xacro:inertial_box>
+        
+        <!-- Four Pillars -->
+        <xacro:pillar prefix="front_left" x="${chassis_x_offset + chassis_length/2 - pillar_inset}" y="${chassis_width/2 - pillar_inset}"/>
+        <xacro:pillar prefix="front_right" x="${chassis_x_offset + chassis_length/2 - pillar_inset}" y="-${chassis_width/2 - pillar_inset}"/>
+        <xacro:pillar prefix="rear_left" x="${chassis_x_offset - chassis_length/2 + pillar_inset}" y="${chassis_width/2 - pillar_inset}"/>
+        <xacro:pillar prefix="rear_right" x="${chassis_x_offset - chassis_length/2 + pillar_inset}" y="-${chassis_width/2 - pillar_inset}"/>
+        
+        <!-- Top Plate -->
+        <visual>
+            <origin xyz="${chassis_x_offset} 0 ${chassis_height/2 + pillar_height + 0.03}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${chassis_length} ${chassis_width} 0.03"/>
+            </geometry>
+            <material name="gray"/>
+        </visual>
+        
+        <collision>
+            <origin xyz="${chassis_x_offset} 0 ${chassis_height/2 + pillar_height + 0.03}" rpy="0 0 0"/>
+            <geometry>
+                <box size="${chassis_length} ${chassis_width} 0.03"/>
+            </geometry>
+        </collision>
+        
+        <xacro:inertial_box mass="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="0.03">
+            <origin xyz="${chassis_x_offset} 0 ${chassis_height/2 + pillar_height + 0.03}" rpy="0 0 0"/>
+        </xacro:inertial_box>
+    </link>
+    
+    <!-- Base Footprint to Base Link Joint -->
+    <joint name="${prefix}base_link_fixed_joint" type="fixed">
+        <parent link="${prefix}base_footprint"/>
+        <child link="${prefix}base_link"/>
+        <origin xyz="0 0 ${wheel_diameter/2}" rpy="0 0 0"/>
+    </joint>
+    
+    <!-- Gazebo Settings for Base Link -->
+    <gazebo reference="${prefix}base_link">
+        <selfCollide>false</selfCollide>
+        <mu1 value="0.01"/>
+        <mu2 value="0.01"/>
+        <material>Gazebo/DarkGrey</material>
+    </gazebo>
+    
+</robot>

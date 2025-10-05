@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    
+    <xacro:macro name="gazebo_ros2_control_plugin" params="robot_name use_gazebo">
+        
+        <xacro:if value="${use_gazebo}">
+            <gazebo>
+                <plugin filename="gz_ros2_control-system" 
+                        name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+                    <parameters>$(find vicpinky_description)/config/pinky/ros2_controllers.yaml</parameters>
+                    <ros>
+                        <remapping>/controller_manager/robot_description:=/robot_description</remapping>
+                    </ros>
+                </plugin>
+            </gazebo>
+        </xacro:if>
+        
+    </xacro:macro>
+    
+</robot>

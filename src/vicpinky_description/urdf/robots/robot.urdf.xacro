@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="pinky">
+
+    <xacro:property name="M_PI" value="3.1415926535897931"/>
+
+    <!-- Arguments -->
+    <xacro:arg name="robot_name" default="pinky"/>
+    <xacro:arg name="namespace" default=""/>
+    <xacro:arg name="use_gazebo" default="false"/>
+    
+    <xacro:property name="prefix" value="$(arg namespace)"/>
+
+    <!-- Include Mechanical Components -->
+    <xacro:include filename="$(find vicpinky_description)/urdf/mech/robot_base.urdf.xacro"/>
+    <xacro:include filename="$(find vicpinky_description)/urdf/mech/caster.urdf.xacro"/>
+    <xacro:include filename="$(find vicpinky_description)/urdf/mech/wheel.urdf.xacro"/>
+
+    <!-- Include Sensors -->
+    <xacro:include filename="$(find vicpinky_description)/urdf/sensors/rgbd_camera.urdf.xacro"/>
+    <xacro:include filename="$(find vicpinky_description)/urdf/sensors/lidar.urdf.xacro"/>
+    <xacro:include filename="$(find vicpinky_description)/urdf/sensors/imu.urdf.xacro"/>
+
+    <!-- Include Control System -->
+    <xacro:include filename="$(find vicpinky_description)/urdf/control/diff_drive_ros2_control.urdf.xacro"/>
+    <xacro:include filename="$(find vicpinky_description)/urdf/control/gazebo_ros2_control.urdf.xacro"/>
+    <xacro:include filename="$(find vicpinky_description)/urdf/control/joint_state_publisher.urdf.xacro"/>
+
+    <!-- ========================================= -->
+    <!-- Build Robot Base, Wheels, Casters -->
+    <!-- ========================================= -->
+    
+    
+    <!-- Add Wheels -->
+    <xacro:diff_drive_wheels prefix="${prefix}"/>
+    
+    <!-- Add Casters -->
+    <xacro:caster_wheel 
+        prefix="${prefix}" 
+        side="left" 
+        x_pos="${-0.6/2-0.1}" 
+        y_pos="${0.4/2-0.1}"/>
+    
+    <xacro:caster_wheel 
+        prefix="${prefix}" 
+        side="right" 
+        x_pos="${-0.6/2-0.1}" 
+        y_pos="${-0.4/2+0.1}"/>
+
+    <!-- ========================================= -->
+    <!-- Add Sensors -->
+    <!-- ========================================= -->
+    
+    <!-- RGBD Camera -->
+    <xacro:rgbd_camera
+        prefix="${prefix}"
+        camera_name="camera"
+        parent="base_link">
+        <origin xyz="0.07 0 0.56" rpy="0 0 0"/>
+    </xacro:rgbd_camera>
+
+
+    <!-- IMU -->
+    <xacro:imu_sensor
+        prefix="${prefix}"
+        parent="base_link"
+        frame_id="imu"
+        xyz_offset="0 0 0.1"
+        rpy_offset="0 0 0"
+        update_rate="50.0"
+        topic_name="${prefix}imu/data"/>
+
+    <!-- ========================================= -->
+    <!-- Control System -->
+    <!-- ========================================= -->
+    
+    <!-- ros2_control Interface -->
+    <xacro:diff_drive_ros2_control
+        prefix="${prefix}"
+        use_gazebo="$(arg use_gazebo)"/>
+
+    <!-- Gazebo ros2_control Plugin -->
+    <xacro:gazebo_ros2_control_plugin
+        robot_name="$(arg robot_name)"
+        use_gazebo="$(arg use_gazebo)"/>
+
+    <!-- Joint State Publisher Plugin (Optional) -->
+    <xacro:joint_state_publisher_plugin
+        prefix="${prefix}"
+        use_gazebo="$(arg use_gazebo)"/>
+
+</robot>

@@ -1,0 +1,194 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:property name="M_PI" value="3.1415926535897931"/>
+
+
+    <xacro:macro name="rgbd_camera" params="
+        prefix:=''
+        camera_name:='camera'
+        parent:='base_link'
+        mesh_file:='package://vicpinky_description/meshes/visual/orbbec_astra_camera.dae'
+        
+        *origin
+        
+        cam_width:=0.040
+        cam_height:=0.030
+        cam_depth:=0.165
+        mass:=0.150
+        
+        ixx:=0.000025
+        ixy:=0.0
+        ixz:=0.0
+        iyy:=0.000340
+        iyz:=0.0
+        izz:=0.000340
+        
+        rgb_offset_x:=0.0
+        rgb_offset_y:=-0.0465
+        rgb_offset_z:=0.0
+        
+        depth_offset_x:=0.0
+        depth_offset_y:=0.0465
+        depth_offset_z:=0.0
+        
+        horizontal_fov:=1.047198
+        image_width:=640
+        image_height:=480
+        clip_near:=0.6
+        clip_far:=8.0
+        update_rate:=30
+        
+        material_name:='camera_material'
+        material_color:='0 0 0 1'
+        
+        enable_gazebo:=true
+        enable_collision:=false
+        visualize:=false">
+
+        <!-- Main camera link -->
+        <link name="${prefix}${camera_name}_link">
+            <visual>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <mesh filename="${mesh_file}" scale="1.0 1.0 1.0"/>
+                </geometry>
+                <material name="${material_name}">
+                    <color rgba="${material_color}"/>
+                </material>
+            </visual>
+            
+            <xacro:if value="${enable_collision}">
+                <collision>
+                    <origin xyz="0 0 0" rpy="0 0 0"/>
+                    <geometry>
+                        <box size="${cam_depth} ${cam_width} ${cam_height}"/>
+                    </geometry>
+                </collision>
+            </xacro:if>
+            
+            <inertial>
+                <mass value="${mass}"/>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <inertia ixx="${ixx}" ixy="${ixy}" ixz="${ixz}"
+                         iyy="${iyy}" iyz="${iyz}" izz="${izz}"/>
+            </inertial>
+        </link>
+
+        <!-- Joint to parent -->
+        <joint name="${prefix}${camera_name}_joint" type="fixed">
+            <xacro:insert_block name="origin"/>
+            <parent link="${prefix}${parent}"/>
+            <child link="${prefix}${camera_name}_link"/>
+        </joint>
+
+        <!-- RGB Frame -->
+        <joint name="${prefix}${camera_name}_rgb_joint" type="fixed">
+            <origin xyz="${rgb_offset_x} ${rgb_offset_y} ${rgb_offset_z}" rpy="0 0 0"/>
+            <parent link="${prefix}${camera_name}_link"/>
+            <child link="${prefix}${camera_name}_rgb_frame"/>
+        </joint>
+        
+        <link name="${prefix}${camera_name}_rgb_frame"/>
+
+        <!-- RGB Optical Frame -->
+        <joint name="${prefix}${camera_name}_rgb_optical_joint" type="fixed">
+            <origin xyz="0 0 0" rpy="${-M_PI/2} 0 ${-M_PI/2}"/>
+            <parent link="${prefix}${camera_name}_rgb_frame"/>
+            <child link="${prefix}${camera_name}_rgb_optical_frame"/>
+        </joint>
+        
+        <link name="${prefix}${camera_name}_rgb_optical_frame"/>
+
+        <!-- Depth Frame -->
+        <joint name="${prefix}${camera_name}_depth_joint" type="fixed">
+            <origin xyz="${depth_offset_x} ${depth_offset_y} ${depth_offset_z}" rpy="0 0 0"/>
+            <parent link="${prefix}${camera_name}_link"/>
+            <child link="${prefix}${camera_name}_depth_frame"/>
+        </joint>
+        
+        <link name="${prefix}${camera_name}_depth_frame"/>
+
+        <!-- Depth Optical Frame -->
+        <joint name="${prefix}${camera_name}_depth_optical_joint" type="fixed">
+            <origin xyz="0 0 0" rpy="${-M_PI/2} 0 ${-M_PI/2}"/>
+            <parent link="${prefix}${camera_name}_depth_frame"/>
+            <child link="${prefix}${camera_name}_depth_optical_frame"/>
+        </joint>
+        
+        <link name="${prefix}${camera_name}_depth_optical_frame"/>
+
+        <!-- Gazebo Harmonic Sensor -->
+        <xacro:if value="${enable_gazebo}">
+            <gazebo reference="${prefix}${camera_name}_link">
+                <sensor name="${prefix}${camera_name}" type="rgbd_camera">
+                    <pose>0 0 0 0 0 0</pose>
+                    <always_on>1</always_on>
+                    <update_rate>${update_rate}</update_rate>
+                    <visualize>${visualize}</visualize>
+                    
+                    <camera name="${prefix}${camera_name}">
+                        <horizontal_fov>${horizontal_fov}</horizontal_fov>
+                        
+                        <lens>
+                            <intrinsics>
+                                <!-- Calculated from actual FOV specs -->
+                                <!-- fx = width / (2 * tan(hfov/2)) = 640 / (2 * tan(30°)) = 554.26 -->
+                                <fx>554.26</fx>
+                                <!-- fy = height / (2 * tan(vfov/2)) = 480 / (2 * tan(24.75°)) = 525.73 -->
+                                <fy>525.73</fy>
+                                <!-- cx = (width - 1) / 2 -->
+                                <cx>319.5</cx>
+                                <!-- cy = (height - 1) / 2 -->
+                                <cy>239.5</cy>
+                                <s>0</s>
+                            </intrinsics>
+                        </lens>
+                        
+                        <distortion>
+                            <k1>0.0</k1>
+                            <k2>0.0</k2>
+                            <k3>0.0</k3>
+                            <p1>0.0</p1>
+                            <p2>0.0</p2>
+                            <center>0.5 0.5</center>
+                        </distortion>
+                        
+                        <image>
+                            <width>${image_width}</width>
+                            <height>${image_height}</height>
+                            <format>R8G8B8</format>
+                        </image>
+                        
+                        <clip>
+                            <near>${clip_near}</near>
+                            <far>${clip_far}</far>
+                        </clip>
+                        
+                        <depth_camera>
+                            <clip>
+                                <near>0.6</near>
+                                <far>8.0</far>
+                            </clip>
+                        </depth_camera>
+                        
+                        <noise>
+                            <type>gaussian</type>
+                            <mean>0.0</mean>
+                            <!-- stddev based on ±3mm accuracy at 1m -->
+                            <stddev>0.002</stddev>
+                        </noise>
+                    </camera>
+                    
+                    <!-- Frame name for TF publishing -->
+                    <gz_frame_id>${prefix}${camera_name}_depth_optical_frame</gz_frame_id>
+                    
+                    <!-- Topic configuration -->
+                    <topic>${prefix}${camera_name}</topic>
+                </sensor>
+            </gazebo>
+        </xacro:if>
+
+    </xacro:macro>
+
+</robot>
