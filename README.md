@@ -1,4 +1,4 @@
-# Vic Pinky VSLAM
+# Vic Pinky Visual-SLAM
 ### Pinklab에서 만든 Vic Pinky를 활용하여 Depth 카메라와 RTAB-Map SLAM을 구현한 프로젝트입니다. 
 
 <img src="./doc/rtabmap_test.gif" width="픽셀_값" height="픽셀_값">
